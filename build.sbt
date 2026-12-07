@@ -48,7 +48,7 @@ scriptedLaunchOpts := {
 }
 
 libraryDependencies ++= Seq(
-  "com.here.account" % "here-oauth-client" % "0.4.20",
+  "com.here.account" % "here-oauth-client" % "0.4.37",
   "com.lihaoyi" %% "ujson" % "4.4.3",
   "org.scalatest" %% "scalatest" % "3.2.20" % Test,
   "org.scalamock" %% "scalamock" % "7.5.5" % Test

@@ -28,9 +28,13 @@ Workspace users can find corresponding guidance [in the documentation for Java a
 Marketplace users can find instructions in the [Marketplace Consumer user guide](https://www.here.com/docs/bundle/marketplace-consumer-user-guide/page/topics/link-catalogs.html#set-up-your-credentials).
 
 Please note, by default the SBT Resolver plugin uses the `credentials.properties` file provided in the `.here` directory in the user home directory. 
-There are two options to override the path:
+Credentials are selected in this order:
 - The first option is the system property `hereCredentialsFile`, the property should be added to the sbt command the following way `-DhereCredentialsFile=/full/path/to/credentials.properties`.
 - The second option is the environment variable `HERE_CREDENTIALS_FILE`.  The variable should contain the full file path to the `credentials.properties` file to be used. The variable is taken into account only if there is no system property provided.
+- The third option is `HERE_CREDENTIALS_STRING`, containing newline-separated `key=value` properties. It is used when neither file override is set.
+- Otherwise, the plugin reads `~/.here/credentials.properties`.
+
+Empty overrides are ignored. An explicitly selected file must exist and contain all required properties; credentials from different sources are not merged.
 
 This version is compatible with:
 - Scala 2.12 with SBT 1.x
@@ -38,6 +42,39 @@ This version is compatible with:
 
 For Scala 2.11 support, use [SBT Resolver 2.0.35](https://central.sonatype.com/artifact/com.here.platform.artifact/sbt-resolver/2.0.35)
 or an earlier version released before the SBT 2.x migration.
+
+### JWK authentication (`private_key_jwt`)
+
+The resolver supports the same OAuth 2.1 `private_key_jwt` authentication as the
+[HERE Maven Wagon plugin](https://github.com/heremaps/here-artifact-maven-wagon).
+Register your RSA public key as a JWK with HERE Account, then configure the matching
+private key in your credentials file or `HERE_CREDENTIALS_STRING`:
+
+```properties
+here.auth.method=private_key_jwt
+here.token.endpoint.url=https://account.api.here.com/oauth2/token
+here.client.id=YOUR_CLIENT_ID
+here.private.key=/full/path/to/private-key.pem
+here.key.id=YOUR_REGISTERED_KEY_ID
+here.signing.algorithm=RS256
+```
+
+- `here.private.key` is a PKCS#8 RSA private key, supplied as a PEM file path, inline
+  PEM content, or a single-line base64 key body. For inline multiline PEM content,
+  escape newlines as `\n` in the properties value. A file path or single-line base64
+  body is simplest for `HERE_CREDENTIALS_STRING`.
+- `here.key.id` is optional and supplies the JWT header's `kid`.
+- `here.signing.algorithm` is optional and defaults to `RS256`, the supported algorithm.
+- `here.token.scope` and `here.user.id` remain optional.
+- Access-key properties are not required when `here.auth.method=private_key_jwt`.
+
+The resolver uses HERE's OAuth client to sign the client assertion and exchange it
+for a bearer token. See HERE's [OAuth 2.1 setup guide](https://docs.here.com/identity-and-access-management/docs/how-to-authorize-with-oauth-21)
+for public-key registration.
+
+When `here.auth.method` is absent or has a different value, the existing access-key
+authentication is used, requiring `here.client.id`, `here.access.key.id`,
+`here.access.key.secret`, and `here.token.endpoint.url`.
 
 ## How to use it?
 This SBT resolver plugin is published on [Maven Central](https://search.maven.org/artifact/com.here.platform.artifact/sbt-resolver)

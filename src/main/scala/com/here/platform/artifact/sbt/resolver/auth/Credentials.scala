@@ -19,12 +19,17 @@
 
 package com.here.platform.artifact.sbt.resolver.auth
 
-import java.io.File
+import java.io.StringReader
 import java.nio.file.Paths
 
-import com.typesafe.config.{ConfigFactory, ConfigParseOptions, ConfigSyntax}
+import com.typesafe.config.{Config, ConfigFactory, ConfigParseOptions, ConfigSyntax}
 
-sealed trait Credentials
+sealed trait Credentials {
+  def userId: Option[String]
+  def clientId: String
+  def tokenEndpointUrl: String
+  def scope: Option[String]
+}
 
 final case class HereAccountCredentials(
     userId: Option[String],
@@ -35,44 +40,67 @@ final case class HereAccountCredentials(
     scope: Option[String]
 ) extends Credentials
 
+final case class HerePrivateKeyJwtCredentials(
+    userId: Option[String],
+    clientId: String,
+    privateKey: String,
+    tokenEndpointUrl: String,
+    scope: Option[String],
+    keyId: Option[String],
+    signingAlgorithm: Option[String]
+) extends Credentials
+
 object Credentials {
 
-  private val userHomeSysProp = "user.home"
-  private val dotHereDir = ".here"
-  private val credentialsFileName = "credentials.properties"
-  private val credentialsPropertyName = "hereCredentialsFile"
-  private val credentialsEnvName = "HERE_CREDENTIALS_FILE"
+  private val parseOptions =
+    ConfigParseOptions.defaults().setSyntax(ConfigSyntax.PROPERTIES).setAllowMissing(false)
 
-  private val userIdKey = "here.user.id"
-  private val clientIdKey = "here.client.id"
-  private val accessKeyIdKey = "here.access.key.id"
-  private val accessSecretKey = "here.access.key.secret"
-  private val urlEndPointKey = "here.token.endpoint.url"
-  private val scopeKey = "here.token.scope"
+  def loadHereCredentials(): Credentials =
+    loadHereCredentials(sys.props.toMap, sys.env)
 
-  def loadHereCredentials(): HereAccountCredentials = {
-    val homeDir = System.getProperty(userHomeSysProp)
-    val defaultPath = Paths.get(homeDir, dotHereDir, credentialsFileName)
+  private[auth] def loadHereCredentials(
+      systemProperties: Map[String, String],
+      environment: Map[String, String]
+  ): Credentials = {
+    val explicitPath = systemProperties.get("hereCredentialsFile").filter(_.nonEmpty)
+      .orElse(environment.get("HERE_CREDENTIALS_FILE").filter(_.nonEmpty))
 
-    val systemPropertyFile = Option(System.getProperty(credentialsPropertyName)).orElse(Option(System.getenv(credentialsEnvName)))
-    val path = systemPropertyFile.map(Paths.get(_)).getOrElse(defaultPath)
-    parsePropertyFile(path.toFile)
+    val config = explicitPath match {
+      case Some(path) => ConfigFactory.parseFile(Paths.get(path).toFile, parseOptions)
+      case None =>
+        environment.get("HERE_CREDENTIALS_STRING").filter(_.nonEmpty) match {
+          case Some(value) => ConfigFactory.parseReader(new StringReader(value), parseOptions)
+          case None =>
+            val defaultPath = Paths.get(systemProperties("user.home"), ".here", "credentials.properties")
+            ConfigFactory.parseFile(defaultPath.toFile, parseOptions)
+        }
+    }
+    fromConfig(config)
   }
 
-  private def parsePropertyFile(file: File): HereAccountCredentials = {
-    val fileConfig = ConfigFactory.parseFile(
-      file,
-      ConfigParseOptions.defaults().setSyntax(ConfigSyntax.PROPERTIES))
-    HereAccountCredentials(
-      userId =
-        if (fileConfig.hasPath(userIdKey))
-          Some(fileConfig.getString(userIdKey))
-        else None,
-      clientId = fileConfig.getString(clientIdKey),
-      accessKeyId = fileConfig.getString(accessKeyIdKey),
-      accessKeySecret = fileConfig.getString(accessSecretKey),
-      tokenEndpointUrl = fileConfig.getString(urlEndPointKey),
-      scope = if (fileConfig.hasPath(scopeKey)) Some(fileConfig.getString(scopeKey)) else None
-    )
+  private[auth] def fromConfig(config: Config): Credentials = {
+    def optional(key: String): Option[String] =
+      if (config.hasPath(key)) Some(config.getString(key)) else None
+
+    def required(key: String): String =
+      optional(key).filter(_.trim.nonEmpty).getOrElse {
+        throw new IllegalArgumentException(s"Invalid HERE credentials: missing required property $key.")
+      }
+
+    val tokenEndpointUrl = required("here.token.endpoint.url")
+    val clientId = required("here.client.id")
+    val userId = optional("here.user.id")
+    val scope = optional("here.token.scope")
+
+    optional("here.auth.method") match {
+      case Some("private_key_jwt") =>
+        HerePrivateKeyJwtCredentials(
+          userId, clientId, required("here.private.key"), tokenEndpointUrl, scope,
+          optional("here.key.id"), optional("here.signing.algorithm"))
+      case _ =>
+        HereAccountCredentials(
+          userId, clientId, required("here.access.key.id"), required("here.access.key.secret"),
+          tokenEndpointUrl, scope)
+    }
   }
 }

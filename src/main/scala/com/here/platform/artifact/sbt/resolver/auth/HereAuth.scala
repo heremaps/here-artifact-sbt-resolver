@@ -19,47 +19,69 @@
 
 package com.here.platform.artifact.sbt.resolver.auth
 
-import com.here.account.auth.provider.FromProperties
-import org.apache.http.client.config.RequestConfig
-import org.apache.http.impl.client.HttpClientBuilder
+import java.util.Properties
+
+import com.here.account.auth.{JwtClientAssertionProvider, OAuth1ClientCredentialsProvider}
 import com.here.account.http.HttpProvider
 import com.here.account.http.apache.ApacheHttpClientProvider
-import com.here.account.oauth2.{ClientCredentialsGrantRequest, HereAccount}
+import com.here.account.oauth2.{ClientAuthorizationRequestProvider, HereAccount}
 import com.here.account.util.SettableSystemClock
+import org.apache.http.client.config.RequestConfig
+import org.apache.http.impl.client.HttpClientBuilder
+
+private[auth] final class HereAuth(credentials: Credentials) {
+
+  def getTokenEndpointUrl: String = credentials.tokenEndpointUrl
+
+  lazy val getToken: String = {
+    val provider = HereAuth.createClientAuthorizationRequestProvider(credentials)
+    val httpProvider = HereAuth.createHttpProvider()
+    try {
+      val tokenEndpoint = HereAccount.getTokenEndpoint(httpProvider, provider)
+      tokenEndpoint.requestToken(provider.getNewAccessTokenRequest()).getAccessToken
+    } finally {
+      httpProvider.close()
+    }
+  }
+
+  def getUser: Option[String] = credentials.userId
+}
 
 object HereAuth {
 
   private val OAUTH_CONNECTION_TIMEOUT_IN_MS = 20000
   private val OAUTH_REQUEST_TIMEOUT_IN_MS = 20000
 
-  private val hereCredentials = Credentials.loadHereCredentials()
+  private lazy val instance = new HereAuth(Credentials.loadHereCredentials())
 
-  private var token: String = null
+  def getTokenEndpointUrl: String = instance.getTokenEndpointUrl
 
-  def getTokenEndpointUrl: String = hereCredentials.tokenEndpointUrl
+  def getToken: String = instance.getToken
 
-  def getToken: String = {
-    if (token == null) {
-      val tokenEndpoint = HereAccount.getTokenEndpoint(
-        createHttpProvider(),
-        new FromProperties(new SettableSystemClock(),
-          hereCredentials.tokenEndpointUrl,
-          hereCredentials.accessKeyId,
-          hereCredentials.accessKeySecret,
-          hereCredentials.scope.orNull)
-      )
-      token = tokenEndpoint.requestToken(new ClientCredentialsGrantRequest).getAccessToken
-    }
-    token
+  def getUser: Option[String] = instance.getUser
+
+  private[auth] def createClientAuthorizationRequestProvider(
+      credentials: Credentials
+  ): ClientAuthorizationRequestProvider = credentials match {
+    case accessKey: HereAccountCredentials =>
+      new OAuth1ClientCredentialsProvider(
+        new SettableSystemClock(), accessKey.tokenEndpointUrl, accessKey.accessKeyId,
+        accessKey.accessKeySecret, accessKey.scope.orNull)
+    case jwt: HerePrivateKeyJwtCredentials =>
+      val properties = new Properties()
+      properties.setProperty(JwtClientAssertionProvider.TOKEN_ENDPOINT_URL_PROPERTY, jwt.tokenEndpointUrl)
+      properties.setProperty(JwtClientAssertionProvider.CLIENT_ID_PROPERTY, jwt.clientId)
+      properties.setProperty(JwtClientAssertionProvider.PRIVATE_KEY_PROPERTY, jwt.privateKey)
+      jwt.scope.foreach(properties.setProperty(JwtClientAssertionProvider.TOKEN_SCOPE_PROPERTY, _))
+      jwt.keyId.foreach(properties.setProperty(JwtClientAssertionProvider.KEY_ID_PROPERTY, _))
+      jwt.signingAlgorithm.foreach(properties.setProperty(JwtClientAssertionProvider.SIGNING_ALGORITHM_PROPERTY, _))
+      new JwtClientAssertionProvider(new SettableSystemClock(), properties)
   }
-
-  def getUser: Option[String] = hereCredentials.userId
 
   /**
     * Creates the HttpProvider to use for HereAccount.
     * This must add in any proxy settings that sbt is aware of
     * and forward them into the underlying http client
-    *
     */
   def createHttpProvider(): HttpProvider = {
     val requestConfigBuilder = RequestConfig.custom
@@ -73,5 +95,4 @@ object HereAuth {
       .setDoCloseHttpClient(true)
       .build
   }
-
 }

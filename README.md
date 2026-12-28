@@ -11,7 +11,7 @@ SBT project dependencies from the HERE platform.
 
 This allows Marketplace and Workspace users to [fetch platform schemas](https://www.here.com/docs/bundle/here-workspace-developer-guide-java-scala/page/proto-schema/README.html).
 In addition, the users can [fetch the Java / Scala Data Client Library](https://www.here.com/docs/bundle/data-client-library-developer-guide-java-scala/page/client/get-data.html)
-which offer access to data in the HERE Data API.
+which offers access to data in the HERE Data API.
 
 Go to [the HERE Developer portal](https://developer.here.com/products/platform) to learn more about the HERE platform.
 
@@ -79,7 +79,7 @@ authentication is used, requiring `here.client.id`, `here.access.key.id`,
 ## How to use it?
 This SBT resolver plugin is published on [Maven Central](https://search.maven.org/artifact/com.here.platform.artifact/sbt-resolver)
 so you can conveniently use it from your project.
-The `sbt-resolver` plugin can be registered by adding an entry to `projects/plugins.sbt` file as follows:
+The `sbt-resolver` plugin can be registered by adding an entry to the `project/plugins.sbt` file as follows:
 
 
     addSbtPlugin("com.here.platform.artifact" %% "sbt-resolver" % sbtResolverVersion)
@@ -112,7 +112,7 @@ As a Marketplace user you can add this dependency for fetching the Java / Scala 
     libraryDependencies += "com.here.platform.data.client" %% "data-client" % dataClientVersion
 
 
-`here+artifact-service://artifact-service` is placeholder URL which will be replaced by plugin dynamically based on your credentials.
+`here+artifact-service://artifact-service` is a placeholder URL which will be replaced by the plugin dynamically based on your credentials.
 The latest versions of the Data Client Library and Schemas can be found in [SDK documentation](https://www.here.com/docs/bundle/here-workspace-developer-guide-java-scala/page/sdk-libraries.html).
 
 #### Proxy Setup

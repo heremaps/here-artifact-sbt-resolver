@@ -30,7 +30,7 @@ Use the following commands to run the scripted tests:
 
 ## Coding Standards
 
-Styles conventions:
+Style conventions:
 
 - Each Scala class should have a **Copyright Notice**:
 ```text
@@ -59,7 +59,7 @@ replace the `<x>` and `<y>` with numbers to denote the years in which the materi
 - Basic Scala stylistic guidelines can be found [here](https://docs.scala-lang.org/style/).
 - It is recommended to use [Scalafmt](https://scalameta.org/scalafmt/) code formatter. The configuration is in `.scalafmt.conf` file.
 
-You may use [IntelliJ IDEA scalfmt plugin](https://plugins.jetbrains.com/plugin/8236-scalafmt)
+You may use [IntelliJ IDEA scalafmt plugin](https://plugins.jetbrains.com/plugin/8236-scalafmt)
 or the following SBT commands available in the project:
 
  * `scalafmtSrcAll` - formats compile sources, test sources and sbt sources
@@ -71,10 +71,10 @@ or the following SBT commands available in the project:
 
 As part of filing a pull request we ask you to sign off the
 [Developer Certificate of Origin](https://developercertificate.org/) (DCO) in each commit.
-Any Pull Request with commits that are not signed off will be reject by the
+Any Pull Request with commits that are not signed off will be rejected by the
 [DCO check](https://probot.github.io/apps/dco/).
 
-A DCO is lightweight way for contributors to confirm that they wrote or otherwise have the right
+A DCO is a lightweight way for contributors to confirm that they wrote or otherwise have the right
 to submit code or documentation to a project. Simply add `Signed-off-by` as shown in the example below
 to indicate that you agree with the DCO.
 

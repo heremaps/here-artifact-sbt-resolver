@@ -45,7 +45,7 @@ object ArtifactPropertiesResolver {
 
   private val API_LOOKUP_CN_STAGING_URL = "https://api-lookup.data.api.platform.in.hereolp.cn/lookup/v1/"
 
-  // Regional domains are used until the services up on the target domains
+  // Regional domains are used until the services are up on the target domains
   private val TOKEN_CN_REGIONAL_PROD_URL = "https://elb.cn-northwest-1.account.hereapi.cn/oauth2/token"
 
   private val TOKEN_CN_REGIONAL_STAGING_URL = "https://elb.cn-northwest-1.account.sit.hereapi.cn/oauth2/token"

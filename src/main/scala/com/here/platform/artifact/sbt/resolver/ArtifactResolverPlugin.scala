@@ -45,7 +45,7 @@ object ArtifactResolverPlugin extends AutoPlugin {
         } catch {
           case _: java.net.MalformedURLException =>
             info(
-              "Installing the here+artifact-service// URLStreamHandler via java.net.URL.setURLStreamHandlerFactory")
+              "Installing the here+artifact-service:// URLStreamHandler via java.net.URL.setURLStreamHandlerFactory")
             URL.setURLStreamHandlerFactory(HereURLStreamHandlerFactory)
         }
 

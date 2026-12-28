@@ -31,8 +31,8 @@ import scala.util.{Failure, Try}
   * An implementation of the {@link ServiceUnavailableRetryStrategy} interface.
   * that retries {@code 408} (Request Timeout), {@code 429} (Too Many Requests),
   * {@code 500} (Server side error), {@code 502} (Bad gateway), {@code 503} (Service Unavailable) and {@code 504} (Gateway timeout)
-  * responses for a fixed number of times at a interval returned in X-RateLimit-Reset or Retry-After header.
-  * X-RateLimit-Reset have precedence over Retry-After.
+  * responses for a fixed number of times at an interval returned in X-RateLimit-Reset or Retry-After header.
+  * X-RateLimit-Reset has precedence over Retry-After.
   */
 class XRateLimitServiceUnavailableRetryStrategy extends ServiceUnavailableRetryStrategy {
 
@@ -99,7 +99,7 @@ class XRateLimitServiceUnavailableRetryStrategy extends ServiceUnavailableRetryS
   }.toOption.flatten
 
   def logRetry(httpResponse: HttpResponse, retryInterval: Long): Option[Long] = {
-    Message.info(s"Request is failed with code ${httpResponse.getStatusLine.getStatusCode}. Retrying in ${retryInterval} milliseconds")
+    Message.info(s"Request failed with code ${httpResponse.getStatusLine.getStatusCode}. Retrying in ${retryInterval} milliseconds")
     Some(retryInterval)
   }
 
